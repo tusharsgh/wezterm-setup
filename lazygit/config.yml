@@ -1,0 +1,4 @@
+gui:
+  showFileTree: true        # group changed files under their folders
+  sidePanelWidth: 0.4       # wider left side so folder paths are readable
+  expandFocusedSidePanel: true

@@ -1,0 +1,30 @@
+#!/bin/bash
+# Live per-folder summary of uncommitted changes in the current git repo.
+cd "${1:-$PWD}" || exit 1
+while true; do
+  out=$(
+    if ! git rev-parse --show-toplevel >/dev/null 2>&1; then
+      echo "Not a git repo: $PWD"
+      echo "Run this from inside a project folder."
+    else
+      root=$(git rev-parse --show-toplevel)
+      cd "$root"
+      echo "Changes by folder in ${root/#$HOME/~}   ($(date +%H:%M:%S))"
+      echo
+      {
+        git diff HEAD --numstat 2>/dev/null | awk -F'\t' '{print "M\t"$1"\t"$2"\t"$3}'
+        git ls-files --others --exclude-standard | while read -r f; do
+          n=$(wc -l < "$f" 2>/dev/null | tr -d ' '); echo -e "N\t${n:-0}\t0\t$f"; done
+      } | awk -F'\t' '
+        { d=$4; sub(/\/[^\/]*$/, "", d); if (d==$4) d=".";
+          files[d]++; add[d]+=($2=="-"?0:$2); del[d]+=($3=="-"?0:$3); if ($1=="N") new[d]++ }
+        END {
+          if (length(files)==0) { print "  No uncommitted changes."; exit }
+          printf "  %-50s %6s %6s %8s %8s\n", "FOLDER", "FILES", "NEW", "+ADDED", "-REMOVED"
+          for (d in files) printf "  %-50s %6d %6d %8d %8d\n", d, files[d], new[d], add[d], del[d] | "sort"
+        }'
+    fi
+  )
+  clear; echo "$out"
+  sleep 2
+done
